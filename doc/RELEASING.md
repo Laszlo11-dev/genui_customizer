@@ -19,7 +19,7 @@ The package and both samples require Flutter >=3.47.0 and Dart >=3.13.0. Develop
 
 ## Version and changelog before publishing
 
-The release being prepared is **0.3.2**. Its changes are recorded under that heading in the changelog. The previous published version is 0.3.1.
+The current release is **0.3.2**. Its changes are recorded under that heading in the changelog. The previous published version was 0.3.1.
 
 Version 0.3.2 updates the A2UI dependency pair and fixes Touch profile application for v1.0 `@catalogId` components on mixed-catalog surfaces without changing the public Touch API. The chat sample also updates `a2ui_agent`. Version 0.3.1 updated the reader tour, README media, and screenshot gallery. The 0.3.0 release introduced a source-breaking constructor change: `const TouchProfile()` became `const TouchProfile.empty()`, while profiles with rules use the non-const `TouchProfile(...)` constructor. The minimum Flutter version rose to 3.47 in that release.
 
@@ -84,7 +84,7 @@ Pub warns about the plural `examples/` directory because its convention recogniz
 
 The old 0.1.x screenshots remain excluded. Current reader images live in `doc/media/` and are included in the package's `screenshots` metadata. The README uses absolute Pages URLs for the images and a linked video preview, so it also works on pub.dev. The narrated MP4 and its playback page are deployed to Pages but excluded from the package archive.
 
-A dirty-tree warning is expected while preparing changes. Review and commit the intended release, verify the archive again from that clean revision, and resolve version warnings before publishing. A dry run with warnings is not a clean publication gate. Actual publishing, pushing a tag, and creating a hosted release are separate actions.
+A dirty-tree warning is expected while preparing changes. Review and commit the intended release, verify the archive again from that clean revision, and resolve version warnings before publishing. Review any remaining warning individually; the intentional plural `examples/` layout warning is documented above. Actual publishing, pushing a tag, and creating a hosted release are separate actions.
 
 ## Validation record: 2026-12-05 (0.3.2 preparation)
 
@@ -92,6 +92,13 @@ A dirty-tree warning is expected while preparing changes. Review and commit the 
 - All 14 package, 59 reader, and 8 chat tests passed. A new reader regression test covers a component using v1.0 `@catalogId` with a different default catalog on its surface.
 - Reader and chat JavaScript web release builds passed; the reader Windows release build passed. Both web builds warned about the existing CupertinoIcons font and a `video_player_web` WebAssembly dry-run lint. WebAssembly support is not claimed.
 - The first archive dry run showed the expected dirty-tree and plural `examples/` layout warnings. An unrelated local empty `output/` directory was also listed, so both ignore files now exclude it. Repeat the dry run from the clean release commit before publishing.
+
+## Publication record: 2026-12-05 (0.3.2)
+
+- Published `genui_customizer` **0.3.2** to pub.dev from source commit `d49e8e307d48a24c31d508cd4153a7e1acf603fb`. The public package API confirms `a2ui_core: ^0.10.0` and `a2ui_flutter: ^0.6.0`.
+- The [CI matrix](https://github.com/Laszlo11-dev/genui_customizer/actions/runs/47494364274) and [Pages deployment](https://github.com/Laszlo11-dev/genui_customizer/actions/runs/47494364328) succeeded. The deployed `revision.txt` matches the source commit, and the demo page returned HTTP 200.
+- Pushed the `v0.3.2` tag and published the [GitHub Release](https://github.com/Laszlo11-dev/genui_customizer/releases/tag/v0.3.2). The clean-tree archive check listed only the documented plural `examples/` warning; publication used `--force` to accept that layout warning.
+- A browser interaction check of the deployed reader was unavailable because the local Windows browser-control process could not start. The automated reader tests cover Touch editing and persistence, but they do not establish that the deployed UI was manually exercised.
 
 ## Reader deployment and manual check
 
