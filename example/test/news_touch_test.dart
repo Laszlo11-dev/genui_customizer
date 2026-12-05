@@ -32,6 +32,53 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
+  test('v1 component catalog takes precedence over the surface catalog', () {
+    final contract = readerTouchContracts().firstWhere(
+      (item) => item.componentType == 'NewsSection',
+    );
+    final touch = GenUiTouchController(contracts: [contract]);
+    final processor = MessageProcessor<ComponentImplementation>(
+      catalogs: [basicCatalog(), touch.decorateCatalog(newsGalleryCatalog)],
+    );
+    touch.attachProcessor(processor);
+    addTearDown(touch.dispose);
+    addTearDown(processor.dispose);
+    touch.setGalleryDefault(contract, 'titleSize', 36);
+
+    touch.processAgentMessages([
+      {
+        'version': '1.0',
+        'createSurface': {
+          'surfaceId': 'mixed',
+          'catalogId': BasicCatalog.v1_0Id,
+        },
+      },
+      {
+        'version': '1.0',
+        'updateComponents': {
+          'surfaceId': 'mixed',
+          'components': [
+            {
+              'id': 'section',
+              'component': 'NewsSection',
+              '@catalogId': newsGalleryCatalogId,
+              'title': 'Mixed catalog',
+            },
+          ],
+        },
+      },
+    ]);
+
+    expect(
+      processor.model
+          .getSurface('mixed')!
+          .componentsModel
+          .get('section')!
+          .toJson()['titleSize'],
+      36,
+    );
+  });
+
   testWidgets(
     'occasion selector starts with Everyday and has no automatic option',
     (tester) async {

@@ -4,6 +4,7 @@
 .pub-cache/
 .pub/
 build/
+output/
 coverage/
 /doc/api/
 /pubspec.lock

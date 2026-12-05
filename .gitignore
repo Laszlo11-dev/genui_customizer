@@ -1,6 +1,7 @@
 .dart_tool/
 .pub-cache/
 build/
+output/
 coverage/
 /doc/api/
 # The library resolves compatible dependencies; the example app keeps its lockfile.

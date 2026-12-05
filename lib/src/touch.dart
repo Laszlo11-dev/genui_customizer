@@ -612,7 +612,9 @@ final class GenUiTouchController extends ChangeNotifier {
   void _applyProfile(String surfaceId, Map<String, Object?> component) {
     final type = component['component'] as String;
     final catalog =
-        (component['catalogId'] as String?) ?? _surfaceCatalogs[surfaceId];
+        (component['@catalogId'] as String?) ??
+        (component['catalogId'] as String?) ??
+        _surfaceCatalogs[surfaceId];
     if (catalog == null) return;
     final contract = _contracts[_typeKey(catalog, type)];
     if (contract == null) return;

@@ -6,6 +6,8 @@
 
 Requires **Flutter >=3.47.0 and Dart >=3.13.0**. Repository development and CI use Flutter **3.47.9**, selected in `.fvmrc`.
 
+Current releases use **`a2ui_core` 0.10.x** and **`a2ui_flutter` 0.6.x**. The included chat example uses **`a2ui_agent` 0.6.x**. Touch accepts the v1.0 component `@catalogId` field when applying saved appearance on surfaces with multiple catalogs.
+
 **Breaking change in 0.3.0:** Constant empty profiles use `const TouchProfile.empty()`; profiles with rules use `TouchProfile(...)`, which copies and freezes its JSON values. Code using the earlier `const TouchProfile()` constructor must be updated. See the [changelog](CHANGELOG.md) for the complete release notes.
 
 **[Try the A2UI Tech Reader in your browser](https://laszlo11-dev.github.io/genui_customizer/).** The main example reads technology RSS feeds and lets you edit and save the A2UI news appearance. Its Ask AI feature is optional.
@@ -91,7 +93,7 @@ Hosts that edit only catalog-wide defaults can open `showGenUiTouchStudio` with 
 
 ## Migrating from 0.1.x
 
-- Replace the old `genui` based integration with `a2ui_core` 0.7.x and `a2ui_flutter` 0.3.x. Use A2UI v1.0 messages.
+- Replace the old `genui` based integration with the current `a2ui_core` 0.10.x and `a2ui_flutter` 0.6.x. Use A2UI v1.0 messages.
 - Replace the old editable catalog registry and controller with `TouchContract`, `TouchProperty`, and `GenUiTouchController`. Decorate the catalog used by the host processor and attach that processor to Touch.
 - Route incoming messages through `processAgentMessages` instead of maintaining the old editable snapshot flow.
 - Rework persistence around the host-owned `TouchProfile` and `TouchStorage`. Migrate old saved data explicitly if your app needs it; automatic migration is not provided.

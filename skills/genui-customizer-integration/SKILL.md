@@ -1,6 +1,6 @@
 ---
 name: genui-customizer-integration
-description: Integrate genui_customizer 0.2.x into an A2UI v1.0 Flutter host for runtime visual edits and reusable appearance preferences. Use with a2ui_core 0.7.x and a2ui_flutter 0.3.x, not the discontinued genui API.
+description: Integrate genui_customizer 0.3.x into an A2UI v1.0 Flutter host for runtime visual edits and reusable appearance preferences. Use with a2ui_core 0.10.x and a2ui_flutter 0.6.x.
 ---
 
 # Integrate GenUI Touch with A2UI Flutter
@@ -11,6 +11,7 @@ Read the host's catalog, `MessageProcessor`, message path, authorization, and st
    Use `TouchValueKind.color` for hex color literals when the host wants the Studio's 16-color chooser instead of text entry. Existing valid colors outside the palette still display as swatches.
 2. Create one `GenUiTouchController` for the host processor. Pass the contracts, optional stable `roleFor`, and host-owned `TouchStorage`. Decorate the catalog with `controller.decorateCatalog(baseCatalog)`, construct the `MessageProcessor<ComponentImplementation>` with that catalog, then call `controller.attachProcessor(processor)`.
 3. Route every incoming A2UI v1.0 agent message through `controller.processAgentMessages(...)`. Render the host processor's surface with `A2uiSurface`. The controller applies saved defaults to later component messages before the processor sees them.
+   For a component from a catalog other than the surface default, put its catalog ID in the v1.0 `@catalogId` field.
 4. Connect `controller.onStudioRequested` to `showGenUiTouchStudio(context: ..., controller: ..., surfaceId: ...)` and provide a visible Studio control. Decorated components support triple-click on desktop and long press on touch devices. The host disposes both controller and processor.
 
 For a host that edits only catalog-wide defaults, open `showGenUiTouchStudio` with `galleryOnly: true`; provide `onGalleryChanged` to rebuild the current surface after a default changes or is discarded. Keep catalog decoration if triple-click and long-press should open the editor on the touched component type. Use `showSelectionOutline: false` on the controller to avoid an item-level selection border. Continue routing incoming messages through the controller so later components receive those defaults.

@@ -36,7 +36,7 @@ class NewsA2uiBuilder {
       nodes.add({
         'id': id,
         'component': 'NewsSection',
-        'catalogId': newsGalleryCatalogId,
+        '@catalogId': newsGalleryCatalogId,
         'title': title,
         'eyebrow': ?eyebrow,
         'backgroundColor': banner
@@ -69,7 +69,7 @@ class NewsA2uiBuilder {
       nodes.add({
         'id': id,
         'component': 'NewsStory',
-        'catalogId': newsGalleryCatalogId,
+        '@catalogId': newsGalleryCatalogId,
         'title': article.title,
         'source': article.source,
         if (article.summary.isNotEmpty) 'summary': article.summary,
@@ -125,7 +125,7 @@ class NewsA2uiBuilder {
       nodes.add({
         'id': id,
         'component': 'NewsGrid',
-        'catalogId': newsGalleryCatalogId,
+        '@catalogId': newsGalleryCatalogId,
         'children': [
           for (final index in indices)
             story(index, variant: variant, short: short),
@@ -299,7 +299,7 @@ class NewsA2uiBuilder {
     nodes.insert(0, {
       'id': 'root',
       'component': 'NewsPage',
-      'catalogId': newsGalleryCatalogId,
+      '@catalogId': newsGalleryCatalogId,
       'children': ['feed_column'],
       'backgroundColor': background,
     });

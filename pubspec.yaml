@@ -1,6 +1,6 @@
 name: genui_customizer
 description: GenUI Touch lets users customize A2UI Flutter surfaces at runtime and save appearance preferences.
-version: 0.3.1
+version: 0.3.2
 homepage: https://github.com/Laszlo11-dev/genui_customizer
 repository: https://github.com/Laszlo11-dev/genui_customizer
 issue_tracker: https://github.com/Laszlo11-dev/genui_customizer/issues
@@ -39,8 +39,8 @@ platforms:
   windows:
 
 dependencies:
-  a2ui_core: ^0.7.0
-  a2ui_flutter: ^0.3.0
+  a2ui_core: ^0.10.0
+  a2ui_flutter: ^0.6.0
   flutter:
     sdk: flutter
   shared_preferences: ^2.5.6

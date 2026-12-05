@@ -1,3 +1,9 @@
+## 0.3.2
+
+- Update to `a2ui_core` 0.10.x and `a2ui_flutter` 0.6.x; update the included chat example to `a2ui_agent` 0.6.x.
+- Apply saved Touch appearance to v1.0 components that name a catalog with `@catalogId`, including surfaces that use more than one catalog. Continue accepting the earlier bare `catalogId` form.
+- Emit canonical `@catalogId` on the Tech Reader's custom components.
+
 ## 0.3.1
 
 - Add a current Touch Studio screenshot to the README and pub.dev screenshot gallery.

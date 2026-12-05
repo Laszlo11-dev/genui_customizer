@@ -19,9 +19,9 @@ The package and both samples require Flutter >=3.47.0 and Dart >=3.13.0. Develop
 
 ## Version and changelog before publishing
 
-The current release is **0.3.1**. Its changes are recorded under that heading in the changelog. The previous published version was 0.3.0.
+The release being prepared is **0.3.2**. Its changes are recorded under that heading in the changelog. The previous published version is 0.3.1.
 
-Version 0.3.1 updates the reader tour, README media, and screenshot gallery without changing the package API. The 0.3.0 release introduced a source-breaking constructor change: `const TouchProfile()` became `const TouchProfile.empty()`, while profiles with rules use the non-const `TouchProfile(...)` constructor. The minimum Flutter version rose to 3.47 in that release.
+Version 0.3.2 updates the A2UI dependency pair and fixes Touch profile application for v1.0 `@catalogId` components on mixed-catalog surfaces without changing the public Touch API. The chat sample also updates `a2ui_agent`. Version 0.3.1 updated the reader tour, README media, and screenshot gallery. The 0.3.0 release introduced a source-breaking constructor change: `const TouchProfile()` became `const TouchProfile.empty()`, while profiles with rules use the non-const `TouchProfile(...)` constructor. The minimum Flutter version rose to 3.47 in that release.
 
 For later releases, assign an unused version, move pending changelog entries under it, and update `pubspec.yaml` and README compatibility notes together. Preserve older changelog sections as history. The reader's `0.1.0+1` is its own sample application version, not the library version; both sample manifests have `publish_to: none`.
 
@@ -85,6 +85,13 @@ Pub warns about the plural `examples/` directory because its convention recogniz
 The old 0.1.x screenshots remain excluded. Current reader images live in `doc/media/` and are included in the package's `screenshots` metadata. The README uses absolute Pages URLs for the images and a linked video preview, so it also works on pub.dev. The narrated MP4 and its playback page are deployed to Pages but excluded from the package archive.
 
 A dirty-tree warning is expected while preparing changes. Review and commit the intended release, verify the archive again from that clean revision, and resolve version warnings before publishing. A dry run with warnings is not a clean publication gate. Actual publishing, pushing a tag, and creating a hosted release are separate actions.
+
+## Validation record: 2026-12-05 (0.3.2 preparation)
+
+- Resolved `a2ui_core` 0.10.0 and `a2ui_flutter` 0.6.0 in the package and reader; the chat also resolved `a2ui_agent` 0.6.0. All three passed static analysis and formatting checks. The integration skill passed validation.
+- All 14 package, 59 reader, and 8 chat tests passed. A new reader regression test covers a component using v1.0 `@catalogId` with a different default catalog on its surface.
+- Reader and chat JavaScript web release builds passed; the reader Windows release build passed. Both web builds warned about the existing CupertinoIcons font and a `video_player_web` WebAssembly dry-run lint. WebAssembly support is not claimed.
+- The first archive dry run showed the expected dirty-tree and plural `examples/` layout warnings. An unrelated local empty `output/` directory was also listed, so both ignore files now exclude it. Repeat the dry run from the clean release commit before publishing.
 
 ## Reader deployment and manual check
 
