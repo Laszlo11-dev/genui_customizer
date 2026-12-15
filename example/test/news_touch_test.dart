@@ -4,6 +4,7 @@ import 'package:a2ui_core/a2ui_core.dart';
 import 'package:a2ui_flutter/a2ui_flutter.dart';
 import 'package:a2ui_flutter/basic_catalog.dart';
 import 'package:a2ui_tech_reader/a2ui/a2ui_builder.dart';
+import 'package:a2ui_tech_reader/demo/demo_feed.dart';
 import 'package:a2ui_tech_reader/main.dart';
 import 'package:a2ui_tech_reader/models.dart';
 import 'package:a2ui_tech_reader/news/news_gallery.dart';
@@ -938,6 +939,112 @@ void main() {
           .defaults['$newsGalleryCatalogId\u0000NewsSection']?['backgroundColor'],
       isNull,
     );
+  });
+
+  testWidgets('Reader Studio previews and saves numbers and switches', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Future<void> startWithDemoFeed() async {
+      await tester.pumpWidget(const TechReaderApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('feed-settings-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(demoFeedPreset.name).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close RSS controls'));
+      await tester.pumpAndSettle();
+      expect(find.text(demoRssStories().first.title), findsOneWidget);
+    }
+
+    Map<String, Object?> lead() => tester
+        .widget<A2uiSurface>(find.byType(A2uiSurface))
+        .surface
+        .componentsModel
+        .get('lead')!
+        .toJson();
+
+    await startWithDemoFeed();
+    final title = lead()['title'] as String;
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 31);
+    expect(lead()['showRule'], isTrue);
+    await tester.tap(find.byTooltip('Open GenUI Touch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('NewsSection'));
+    await tester.pumpAndSettle();
+
+    final headingSize = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.decoration?.labelText == 'Heading size',
+    );
+    final showRule = find.widgetWithText(SwitchListTile, 'Show rule');
+    final save = find.byTooltip('Save profile');
+    expect(tester.widget<SwitchListTile>(showRule).value, isTrue);
+    await tester.ensureVisible(headingSize);
+    for (final draft in ['1', '1e', '1e9', '1e99', '1e999']) {
+      await tester.enterText(headingSize, draft);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a finite number'), findsOneWidget);
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 31);
+    final saveButton = find.ancestor(
+      of: save,
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(saveButton).onPressed, isNull);
+    final store = const SharedPreferencesTouchRemoteStore();
+    final sectionKey = '$newsGalleryCatalogId\u0000NewsSection';
+    expect(
+      (await store.load('everyday'))?.profile.defaults[sectionKey],
+      isNull,
+    );
+
+    await tester.enterText(headingSize, '38.50');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 38.5);
+    expect(tester.widget<TextField>(headingSize).controller?.text, '38.50');
+    await tester.ensureVisible(showRule);
+    await tester.tap(showRule);
+    await tester.pumpAndSettle();
+    expect(lead()['showRule'], isFalse);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      (await store.load('everyday'))?.profile.defaults[sectionKey],
+      containsPair('titleSize', 38.5),
+    );
+    expect(
+      (await store.load('everyday'))?.profile.defaults[sectionKey],
+      containsPair('showRule', false),
+    );
+
+    await tester.ensureVisible(headingSize);
+    await tester.enterText(headingSize, '44');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 44);
+    final discard = find.text('Discard unsaved defaults');
+    await tester.ensureVisible(discard);
+    await tester.tap(discard);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 38.5);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await startWithDemoFeed();
+    expect(tester.widget<Text>(find.text(title)).style?.fontSize, 38.5);
+    expect(lead()['showRule'], isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   test('one default applies to every component of its catalog type', () async {

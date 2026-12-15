@@ -81,6 +81,80 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a streamed reply preserves redo for an earlier chat surface', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final session = ChatSession(client: DemoClient());
+    addTearDown(session.dispose);
+    await tester.pumpWidget(ChatApp(session: session));
+
+    Future<void> send(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openFirstHeading() async {
+      final heading = find.text('A2UI chat surface 1');
+      await tester.ensureVisible(heading);
+      await tester.longPress(heading);
+      await tester.pumpAndSettle();
+    }
+
+    Object? headingVariant(String surfaceId) => session.processor.model
+        .getSurface(surfaceId)!
+        .componentsModel
+        .get('heading')!
+        .toJson()['variant'];
+
+    await send('Show a first reply');
+    await openFirstHeading();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('caption').last);
+    await tester.pumpAndSettle();
+    expect(headingVariant('demo-1'), 'caption');
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(headingVariant('demo-1'), isNull);
+    await tester.tap(find.byKey(const Key('genui-studio-close')));
+    await tester.pumpAndSettle();
+
+    await send('Show a second reply');
+    expect(find.text('A2UI chat surface 2'), findsOneWidget);
+    session.touch.processAgentMessages({
+      'version': '1.0',
+      'updateComponents': {
+        'surfaceId': 'demo-2',
+        'components': [
+          {
+            'id': 'description',
+            'component': 'Text',
+            'text': 'A partial update to the second reply.',
+          },
+        ],
+      },
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('A partial update to the second reply.'), findsOneWidget);
+    expect(headingVariant('demo-2'), isNull);
+
+    await openFirstHeading();
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pumpAndSettle();
+    expect(headingVariant('demo-1'), 'caption');
+    expect(headingVariant('demo-2'), isNull);
+    expect(
+      session.entries.where((e) => e.kind == ChatEntryKind.error),
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('official A2UI chat opens a movable, resizable Touch dialog', (
     tester,
   ) async {

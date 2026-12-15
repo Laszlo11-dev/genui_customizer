@@ -79,13 +79,17 @@ touch.processAgentMessages(agentMessages);
 // Open showGenUiTouchStudio(context: context, controller: touch, surfaceId: surfaceId).
 ```
 
-Every incoming message for the attached processor must pass through `processAgentMessages`; messages must declare A2UI version `1.0`. Touch applies saved appearance rules to later agent messages before the processor handles them. Incoming agent updates that replace an edited component supersede that component's local undo history.
+Pass incoming A2UI `1.0` messages through `processAgentMessages` so Touch can apply saved appearance rules before the processor handles them. An `updateComponents` message can supply only the components that changed. An incoming replacement supersedes local undo and redo for that component, identified by its surface ID and component ID. Omitted components keep their live edits and history. To replace a whole surface, delete it with `deleteSurface` before recreating it with `createSurface`. Deleting a surface clears its selection and edit history.
+
+If the host selects a component programmatically, supply its surface ID, component ID, and current catalog and type. `select` returns `false` and clears the active selection if those details no longer identify an editable component.
 
 To persist preferences, implement `TouchStorage`, load its `TouchProfile` before new generated surfaces arrive, and scope storage to the right user or tenant. `setGalleryDefault` saves a default for future components of one catalog type. To carry a selected value across regenerated content with new component IDs, supply a stable `TouchRoleResolver` and call `setRoleDefaultForSelection` for that property, then `save()`. The optional `TouchPropertyComposer` lets a host AI service propose a value; Touch checks it against the same contract before applying it.
 
 For multiple configurations, use `TouchConfiguration` with separate `TouchConfigurationStore` and `TouchLocalConfigurationStore` implementations. Both have shared-preferences defaults and independent `list`, `load`, `save`, and `delete` operations; a host can implement either interface for its own backend. A configuration stores a `TouchProfile` and JSON-compatible host data, such as a complete occasion definition. The host interprets that data and provides the active remote and user profiles to `useConfigurations`. Touch merges remote appearance before local appearance. The Studio edits and saves only the selected profile through `saveEditedProfile`, so the host should save it back into the matching configuration record alongside its occasion data. The existing `TouchStorage` path remains available for single-profile integrations.
 
 The [integration skill](skills/genui-customizer-integration/SKILL.md) gives further host guidance. The main [Tech Reader example](example/README.md) demonstrates an RSS-driven A2UI surface with saved appearance profiles. The [A2UI Flutter chat example](examples/a2ui_flutter_chat/README.md) is also included in the published package under `examples/a2ui_flutter_chat/`. It uses a fixed offline reply by default and can use Gemini when configured.
+
+Use `maximumLength` on a text property to limit the number of characters. Set `allowNull: true` for Boolean, text, or numeric properties whose catalog schema accepts `null`. Studio provides a way to set those values explicitly to `null`. An empty text value is saved as an empty string. A valid, finite number previews after a short typing pause, when submitted, or when the field loses focus.
 
 For catalog color literals, use `TouchValueKind.color`. The Studio shows a current-color swatch and a built-in palette of 16 colors; existing valid `#RRGGBB` and `#AARRGGBB` values remain visible even when they are outside that palette.
 
