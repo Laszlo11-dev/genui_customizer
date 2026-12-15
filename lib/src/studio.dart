@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -435,7 +436,12 @@ class _GenUiTouchStudioState extends State<GenUiTouchStudio> {
           _propertyList(
             contract,
             selectedValues,
-            (name, value) => widget.controller.edit(name, value),
+            (name, value) {
+              if (identical(widget.controller.selection, selected)) {
+                widget.controller.edit(name, value);
+              }
+            },
+            selection: selected,
             saveRole: role != null && role.isNotEmpty
                 ? widget.controller.setRoleDefaultForSelection
                 : null,
@@ -464,7 +470,9 @@ class _GenUiTouchStudioState extends State<GenUiTouchStudio> {
             ListTile(
               title: Text(component.type),
               subtitle: Text(component.id),
-              selected: selected?.componentId == component.id,
+              selected:
+                  selected?.surfaceId == surface.id &&
+                  selected?.componentId == component.id,
               onTap: () {
                 widget.controller.select(
                   TouchSelection(
@@ -662,11 +670,18 @@ class _GenUiTouchStudioState extends State<GenUiTouchStudio> {
     TouchContract contract,
     Map<String, Object?> values,
     void Function(String, Object?) change, {
+    TouchSelection? selection,
     void Function(String)? saveRole,
     String? roleLabel,
     Set<String> overridden = const {},
     void Function(String)? reset,
   }) => Column(
+    key: ValueKey((
+      widget.controller,
+      contract,
+      selection?.surfaceId,
+      selection?.componentId,
+    )),
     children: [
       for (final property in contract.properties.values)
         Padding(
@@ -735,6 +750,25 @@ class _GenUiTouchStudioState extends State<GenUiTouchStudio> {
           onChanged: (next) => change(property.name, next),
         );
       case TouchValueKind.boolean:
+        if (property.allowNull) {
+          final current = switch (value) {
+            true => _OptionalBoolean.enabled,
+            false => _OptionalBoolean.disabled,
+            _ => _OptionalBoolean.unset,
+          };
+          return DropdownButtonFormField<_OptionalBoolean>(
+            key: ValueKey((property.name, current)),
+            initialValue: current,
+            decoration: InputDecoration(labelText: property.label),
+            items: [
+              for (final option in _OptionalBoolean.values)
+                DropdownMenuItem(value: option, child: Text(option.label)),
+            ],
+            onChanged: (option) {
+              if (option != null) change(property.name, option.value);
+            },
+          );
+        }
         return SwitchListTile(
           title: Text(property.label),
           value: value == true,
@@ -761,6 +795,16 @@ class _GenUiTouchStudioState extends State<GenUiTouchStudio> {
   }
 }
 
+enum _OptionalBoolean {
+  unset('Not set', null),
+  enabled('On', true),
+  disabled('Off', false);
+
+  const _OptionalBoolean(this.label, this.value);
+  final String label;
+  final bool? value;
+}
+
 class _LiveValueField extends StatefulWidget {
   const _LiveValueField({
     super.key,
@@ -778,30 +822,77 @@ class _LiveValueField extends StatefulWidget {
 }
 
 class _LiveValueFieldState extends State<_LiveValueField> {
+  static const _numberPreviewDelay = Duration(milliseconds: 350);
+
   late final TextEditingController _controller;
+  final _focus = FocusNode();
+  Timer? _numberPreview;
+  String? _errorText;
+
+  bool get _isNumber => widget.property.kind == TouchValueKind.number;
+
+  Object? _parse(String text) {
+    if (!_isNumber) return text;
+    return text.trimRight().endsWith('.') ? null : num.tryParse(text);
+  }
+
+  bool _commit(Object? value) {
+    try {
+      widget.change(widget.property.name, value);
+    } on A2uiValidationError {
+      _showError('Value does not fit the component');
+      return false;
+    }
+    _showError(null);
+    return true;
+  }
+
+  void _showError(String? message) {
+    if (_errorText != message) setState(() => _errorText = message);
+  }
+
+  void _cancelNumberPreview() {
+    _numberPreview?.cancel();
+    _numberPreview = null;
+  }
+
+  void _applyNumberPreview() {
+    if (_numberPreview == null) return;
+    _cancelNumberPreview();
+    final value = _parse(_controller.text);
+    if (value != null && widget.property.accepts(value)) _commit(value);
+  }
+
+  void _onFocusChanged() {
+    if (!_focus.hasFocus) _applyNumberPreview();
+  }
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.value?.toString());
+    _focus.addListener(_onFocusChanged);
   }
 
   @override
   void didUpdateWidget(_LiveValueField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.value != widget.value) {
-      final next = widget.value?.toString() ?? '';
-      if (_controller.text != next) {
-        _controller.value = TextEditingValue(
-          text: next,
-          selection: TextSelection.collapsed(offset: next.length),
-        );
-      }
-    }
+    if (oldWidget.value == widget.value) return;
+    final draft = _parse(_controller.text);
+    if (draft != null && draft == widget.value) return;
+    _cancelNumberPreview();
+    final next = widget.value?.toString() ?? '';
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    _errorText = null;
   }
 
   @override
   void dispose() {
+    _cancelNumberPreview();
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -809,15 +900,45 @@ class _LiveValueFieldState extends State<_LiveValueField> {
   @override
   Widget build(BuildContext context) => TextFormField(
     controller: _controller,
-    decoration: InputDecoration(labelText: widget.property.label),
-    keyboardType: widget.property.kind == TouchValueKind.number
-        ? TextInputType.number
+    focusNode: _focus,
+    decoration: InputDecoration(
+      labelText: widget.property.label,
+      hintText: widget.property.allowNull && widget.value == null
+          ? 'Not set'
+          : null,
+      errorText: _errorText,
+      suffixIcon: widget.property.allowNull
+          ? IconButton(
+              tooltip: 'Clear ${widget.property.label} value',
+              icon: const Icon(Icons.clear),
+              onPressed: () {
+                _cancelNumberPreview();
+                if (_commit(null)) _controller.clear();
+              },
+            )
+          : null,
+    ),
+    keyboardType: _isNumber
+        ? const TextInputType.numberWithOptions(signed: true, decimal: true)
         : TextInputType.text,
-    onChanged: (next) {
-      final value = widget.property.kind == TouchValueKind.number
-          ? num.tryParse(next)
-          : next;
-      if (value != null) widget.change(widget.property.name, value);
+    onFieldSubmitted: _isNumber ? (_) => _applyNumberPreview() : null,
+    onChanged: (text) {
+      _cancelNumberPreview();
+      final value = _parse(text);
+      if (value == null || !widget.property.accepts(value)) {
+        _showError(
+          _isNumber
+              ? 'Enter a finite number'
+              : 'Use at most ${widget.property.maximumLength} characters',
+        );
+        return;
+      }
+      if (_isNumber) {
+        _showError(null);
+        _numberPreview = Timer(_numberPreviewDelay, _applyNumberPreview);
+      } else {
+        _commit(value);
+      }
     },
   );
 }

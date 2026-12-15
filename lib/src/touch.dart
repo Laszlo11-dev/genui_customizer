@@ -16,7 +16,8 @@ final class TouchProperty {
     required this.kind,
     this.choices = const [],
     this.allowNull = false,
-  });
+    this.maximumLength,
+  }) : assert(maximumLength == null || maximumLength >= 0);
 
   final String name;
   final String label;
@@ -24,13 +25,18 @@ final class TouchProperty {
   final List<String> choices;
   final bool allowNull;
 
+  /// Maximum number of user-perceived characters for a text value.
+  final int? maximumLength;
+
   bool accepts(Object? value) {
     if (value == null) return allowNull;
+    final limit = maximumLength;
     return switch (kind) {
       TouchValueKind.choice => value is String && choices.contains(value),
-      TouchValueKind.text => value is String,
+      TouchValueKind.text =>
+        value is String && (limit == null || value.characters.length <= limit),
       TouchValueKind.boolean => value is bool,
-      TouchValueKind.number => value is num,
+      TouchValueKind.number => value is num && value.isFinite,
       TouchValueKind.color =>
         value is String &&
             RegExp(r'^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$').hasMatch(value),
@@ -307,19 +313,33 @@ final class GenUiTouchController extends ChangeNotifier {
       _contracts[_typeKey(selected.catalogId, selected.componentType)];
 
   Map<String, Object?>? component(TouchSelection selected) {
-    final model = processor.model
-        .getSurface(selected.surfaceId)
-        ?.componentsModel
-        .get(selected.componentId);
-    return model?.toJson().cast<String, Object?>();
+    final surface = processor.model.getSurface(selected.surfaceId);
+    if (surface == null) return null;
+    final model = surface.componentsModel.get(selected.componentId);
+    if (model == null ||
+        model.type != selected.componentType ||
+        (model.catalog ?? surface.defaultCatalog?.id) != selected.catalogId) {
+      return null;
+    }
+    return model.toJson().cast<String, Object?>();
   }
 
-  void select(TouchSelection selected, {bool openStudio = false}) {
-    if (contractFor(selected) == null || component(selected) == null) return;
+  /// Selects an editable component on its surface. Returns false and clears
+  /// the selection if the target is unavailable or its type or catalog changed.
+  bool select(TouchSelection selected, {bool openStudio = false}) {
+    if (contractFor(selected) == null || component(selected) == null) {
+      if (_selection != null) {
+        _selection = null;
+        _error = null;
+        notifyListeners();
+      }
+      return false;
+    }
     _selection = selected;
     _error = null;
     notifyListeners();
     if (openStudio) onStudioRequested?.call();
+    return true;
   }
 
   void _tap(TouchSelection selected, PointerUpEvent event) {
@@ -346,9 +366,12 @@ final class GenUiTouchController extends ChangeNotifier {
   }
 
   /// Applies v1.0 agent payloads after layering saved appearance on literals.
+  ///
+  /// A component update supersedes local history for that component only.
+  /// Deleting a surface clears its selection and both history stacks for it.
   void processAgentMessages(Object? payload) {
     final messages = _messages(payload);
-    final touched = <String>{};
+    final touched = <(String, String)>{};
     final deletedSurfaces = <String>{};
     final patched = <Map<String, Object?>>[];
     for (final message in messages) {
@@ -377,7 +400,7 @@ final class GenUiTouchController extends ChangeNotifier {
               continue;
             }
             final component = value.cast<String, Object?>();
-            touched.add('$surfaceId\u0000${component['id']}');
+            touched.add((surfaceId, component['id'] as String));
             _applyProfile(surfaceId, component);
           }
         }
@@ -391,16 +414,19 @@ final class GenUiTouchController extends ChangeNotifier {
       patched.add(copy);
     }
     processor.processMessages(patched);
-    _undo.removeWhere(
-      (edit) =>
-          deletedSurfaces.contains(edit.selection.surfaceId) ||
-          touched.contains(
-            '${edit.selection.surfaceId}\u0000${edit.selection.componentId}',
-          ),
-    );
-    _redo.clear();
+    bool superseded(_LocalEdit edit) =>
+        deletedSurfaces.contains(edit.selection.surfaceId) ||
+        touched.contains((
+          edit.selection.surfaceId,
+          edit.selection.componentId,
+        ));
+    _undo.removeWhere(superseded);
+    _redo.removeWhere(superseded);
     if (_selection case final selected?) {
-      if (component(selected) == null) _selection = null;
+      if (deletedSurfaces.contains(selected.surfaceId) ||
+          component(selected) == null) {
+        _selection = null;
+      }
     }
     _revision++;
     notifyListeners();
@@ -415,7 +441,9 @@ final class GenUiTouchController extends ChangeNotifier {
         'Property $property is not an allowed visual value.',
       );
     }
-    final before = component(selected)!;
+    final before =
+        component(selected) ??
+        (throw StateError('The selected component no longer exists.'));
     final old = before[property];
     if (_isExpression(old)) {
       throw FormatException('Property $property is bound or computed.');
@@ -445,13 +473,21 @@ final class GenUiTouchController extends ChangeNotifier {
     } else {
       current.remove(property);
     }
-    processor.processMessages({
+    final message = {
       'version': '1.0',
       'updateComponents': {
         'surfaceId': selected.surfaceId,
         'components': [current],
       },
-    });
+    };
+    if (processor.reportErrorsOnly) {
+      final errors = processor.processMessagesWithErrors(message);
+      if (errors.isNotEmpty) {
+        throw A2uiValidationError(errors.first.error.message);
+      }
+    } else {
+      processor.processMessages(message);
+    }
   }
 
   void undo() {
@@ -734,6 +770,8 @@ final class _TouchRegionState extends State<_TouchRegion> {
                 widget.controller.showSelectionOutline &&
                     widget.controller.selection?.surfaceId ==
                         widget.selection.surfaceId &&
+                    widget.controller.selection?.componentId ==
+                        widget.selection.componentId &&
                     widget.controller.selection?.instanceId ==
                         widget.selection.instanceId
                 ? Border.all(color: const Color(0xFF2962FF), width: 2)

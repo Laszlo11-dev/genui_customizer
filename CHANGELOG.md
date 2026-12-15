@@ -1,3 +1,10 @@
+## 0.3.3
+
+- Keep Undo and Redo for unrelated components when A2UI messages update or delete a surface. Replacing a component supersedes its local edit history.
+- Scope Studio selection and editing by surface and component ID. Reject a selection when the target's type or catalog has changed.
+- Validate text lengths and finite numbers before applying Studio edits. Support clearing nullable Boolean, text, and numeric values. Wait for a short typing pause before previewing a number.
+- Add regression tests for Studio editing and persistence in the Tech Reader and streamed replies in the Flutter chat example.
+
 ## 0.3.2
 
 - Update to `a2ui_core` 0.10.x and `a2ui_flutter` 0.6.x; update the included chat example to `a2ui_agent` 0.6.x.
